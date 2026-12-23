@@ -1,0 +1,238 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="midnight-blue">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>Leavewise | Leave Management</title>
+    <script>
+        (() => {
+            const themes = ['aurora-black', 'midnight-blue', 'aurora-light'];
+            try {
+                const savedTheme = localStorage.getItem('leavewise-theme');
+                if (themes.includes(savedTheme)) {
+                    document.documentElement.dataset.theme = savedTheme;
+                }
+            } catch (error) {
+                document.documentElement.dataset.theme = 'midnight-blue';
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'leaves/css/app.css' %}">
+    <script src="{% static 'leaves/js/app.js' %}" defer></script>
+</head>
+<body>
+    <div class="app-frame">
+        <header class="topbar">
+            <div class="topbar-brand">
+                <button class="icon-button mobile-menu-button" id="mobile-menu-button"
+                        type="button" aria-label="Open navigation" aria-expanded="false"
+                        aria-controls="sidebar">
+                    <span class="menu-icon" aria-hidden="true"></span>
+                </button>
+                <a class="brand" href="/" aria-label="Leavewise home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <span></span><span></span><span></span>
+                    </span>
+                    <span class="brand-copy">
+                        <span class="brand-name">leavewise</span>
+                        <span class="brand-caption">People, with room to breathe</span>
+                    </span>
+                </a>
+            </div>
+            <div class="topbar-actions">
+                <label class="theme-control">
+                    <span class="theme-control-label">Appearance</span>
+                    <select id="theme-select" aria-label="Choose appearance theme">
+                        <option value="aurora-black">Aurora Black</option>
+                        <option value="midnight-blue">Midnight Blue</option>
+                        <option value="aurora-light">Aurora Light</option>
+                    </select>
+                </label>
+                <div class="user-menu" id="user-menu" hidden>
+                    <span class="user-avatar" id="user-avatar" aria-hidden="true">L</span>
+                    <span class="user-identity">
+                        <span class="user-name" id="user-name">Signed in</span>
+                        <span class="user-role" id="user-role"></span>
+                    </span>
+                    <button class="button button-quiet button-small" id="logout-button"
+                            type="button">Sign out</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="workspace" id="workspace">
+            <aside class="sidebar" id="sidebar" aria-label="Main navigation" hidden>
+                <div class="sidebar-section">
+                    <p class="sidebar-label" id="sidebar-role">Workspace</p>
+                    <nav class="sidebar-nav" id="sidebar-nav" aria-label="Workspace pages"></nav>
+                </div>
+                <div class="sidebar-footer">
+                    <span class="status-orb" aria-hidden="true"></span>
+                    <span>Leave planning, made clearer</span>
+                </div>
+            </aside>
+
+            <main class="main-content" id="main-content" tabindex="-1">
+                <section class="login-layout" id="login-view" aria-labelledby="login-title">
+                    <div class="login-aside" aria-hidden="true">
+                        <div class="aurora-art">
+                            <span class="aurora-ribbon ribbon-one"></span>
+                            <span class="aurora-ribbon ribbon-two"></span>
+                            <span class="aurora-ribbon ribbon-three"></span>
+                        </div>
+                        <div class="login-aside-copy">
+                            <p class="eyebrow">A little more breathing room</p>
+                            <p class="login-quote">Time away is part of doing your best work.</p>
+                        </div>
+                    </div>
+                    <div class="login-panel">
+                        <div class="login-heading">
+                            <p class="eyebrow">Welcome to Leavewise</p>
+                            <h1 id="login-title">Make space for what matters.</h1>
+                            <p class="text-muted">Sign in to manage leave, balances, and team requests.</p>
+                        </div>
+                        <form id="login-form" class="form-stack" novalidate>
+                            <div class="field">
+                                <label for="username">Username</label>
+                                <input id="username" name="username" type="text"
+                                       autocomplete="username" required>
+                            </div>
+                            <div class="field">
+                                <label for="password">Password</label>
+                                <input id="password" name="password" type="password"
+                                       autocomplete="current-password" required>
+                            </div>
+                            <p class="form-message" id="login-error" role="alert" hidden></p>
+                            <button class="button button-primary button-wide" id="login-submit"
+                                    type="submit">
+                                <span>Sign in</span>
+                                <span class="button-arrow" aria-hidden="true">→</span>
+                            </button>
+                        </form>
+                        <p class="login-footnote">Your account is provided by your organization.</p>
+                    </div>
+                </section>
+
+                <section class="loading-view" id="loading-view" aria-live="polite" hidden>
+                    <span class="loading-indicator" aria-hidden="true"></span>
+                    <p>Preparing your workspace…</p>
+                </section>
+
+                <section class="dashboard-view" id="dashboard-view" hidden>
+                    <div class="page-heading">
+                        <div>
+                            <p class="eyebrow" id="page-eyebrow">Your workspace</p>
+                            <h1 id="page-title">Welcome back</h1>
+                            <p class="text-muted" id="page-description"></p>
+                        </div>
+                        <button class="button button-primary" id="open-leave-form" type="button" hidden>
+                            Apply for leave
+                        </button>
+                    </div>
+                    <section class="application-panel" id="leave-form-panel" hidden
+                             aria-labelledby="leave-form-title">
+                        <div class="application-panel-heading">
+                            <div>
+                                <p class="eyebrow">Time away</p>
+                                <h2 id="leave-form-title">Apply for leave</h2>
+                                <p class="text-muted">Choose your leave dates and tell us a little about your request.</p>
+                            </div>
+                            <button class="icon-button close-form-button" id="close-leave-form"
+                                    type="button" aria-label="Close leave form">×</button>
+                        </div>
+                        <form id="leave-form" class="leave-form" novalidate>
+                            <div class="field leave-form-type">
+                                <label for="leave-type-select">Leave type</label>
+                                <select id="leave-type-select" name="leave_type" required>
+                                    <option value="">Choose a leave type</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="leave-start-date">Start date</label>
+                                <input id="leave-start-date" name="start_date" type="date" required>
+                            </div>
+                            <div class="field">
+                                <label for="leave-end-date">End date</label>
+                                <input id="leave-end-date" name="end_date" type="date" required>
+                            </div>
+                            <div class="field leave-form-reason">
+                                <label for="leave-reason">Reason</label>
+                                <textarea id="leave-reason" name="reason" rows="3"
+                                          maxlength="300" required
+                                          placeholder="A short note for your manager"></textarea>
+                                <span class="field-hint">Up to 300 characters</span>
+                            </div>
+                            <p class="form-message leave-form-message" id="leave-form-error"
+                               role="alert" hidden></p>
+                            <div class="leave-form-actions">
+                                <button class="button button-quiet" id="cancel-leave-form"
+                                        type="button">Keep browsing</button>
+                                <button class="button button-primary" id="submit-leave-form"
+                                        type="submit">Submit request</button>
+                            </div>
+                        </form>
+                    </section>
+                    <div class="dashboard-loading" id="dashboard-loading" role="status" hidden>
+                        <span class="loading-indicator" aria-hidden="true"></span>
+                        <p>Loading your latest leave information…</p>
+                    </div>
+                    <section class="dashboard-error" id="dashboard-error" role="alert" hidden>
+                        <div>
+                            <h2>We couldn’t load this dashboard</h2>
+                            <p class="text-muted" id="dashboard-error-message"></p>
+                        </div>
+                        <button class="button button-quiet" id="dashboard-retry" type="button">
+                            Try again
+                        </button>
+                    </div>
+                    <div class="dashboard-data" id="dashboard-data" hidden>
+                        <div class="stats-grid" id="dashboard-stats"
+                             aria-label="Leave summary"></div>
+                        <div class="dashboard-panels" id="dashboard-panels"></div>
+                    </div>
+                </section>
+                <div class="toast-region" id="toast-region" aria-live="polite"
+                     aria-atomic="true"></div>
+            </main>
+        </div>
+    </div>
+    <div class="mobile-backdrop" id="mobile-backdrop" hidden></div>
+    <dialog class="workflow-dialog" id="workflow-dialog" aria-labelledby="dialog-title">
+        <form class="dialog-card" id="workflow-dialog-form" method="dialog" novalidate>
+            <p class="eyebrow" id="dialog-eyebrow">Review request</p>
+            <h2 id="dialog-title">Confirm this action</h2>
+            <p class="text-muted" id="dialog-description"></p>
+            <div class="field dialog-reason-field" id="dialog-reason-field" hidden>
+                <label for="dialog-reason" id="dialog-reason-label">Reason</label>
+                <textarea id="dialog-reason" rows="4" maxlength="1000"></textarea>
+            </div>
+            <p class="form-message" id="dialog-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+                <button class="button button-quiet" id="dialog-cancel" type="button">Go back</button>
+                <button class="button button-primary" id="dialog-confirm" type="submit">Confirm</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="workflow-dialog admin-dialog" id="admin-dialog"
+            aria-labelledby="admin-dialog-title">
+        <form class="dialog-card" id="admin-dialog-form" method="dialog" novalidate>
+            <p class="eyebrow">Workspace settings</p>
+            <h2 id="admin-dialog-title">Update information</h2>
+            <p class="text-muted" id="admin-dialog-description"></p>
+            <div class="admin-dialog-fields" id="admin-dialog-fields"></div>
+            <p class="form-message" id="admin-dialog-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+                <button class="button button-quiet" id="admin-dialog-cancel"
+                        type="button">Go back</button>
+                <button class="button button-primary" id="admin-dialog-submit"
+                        type="submit">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

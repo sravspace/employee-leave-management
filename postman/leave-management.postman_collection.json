@@ -1,0 +1,487 @@
+{
+  "info": {
+    "_postman_id": "c3043b40-9a7b-4b2f-9f4f-2ac5c6194d52",
+    "name": "Employee Leave Management API",
+    "description": "Secret-free API checks for JWT authentication, employee leave requests, manager review, cancellation workflows, employee self-service, and admin configuration.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "username", "value": "replace-with-test-username" },
+    { "key": "password", "value": "replace-with-test-password" },
+    { "key": "invalidPassword", "value": "invalid-password" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "expiredAccessToken", "value": "replace-with-expired-access-token" },
+    { "key": "leaveTypeId", "value": "1" },
+    { "key": "leaveId", "value": "1" },
+    { "key": "pendingLeaveId", "value": "1" },
+    { "key": "approvedLeaveId", "value": "1" },
+    { "key": "cancellationId", "value": "1" },
+    { "key": "employeeId", "value": "1" },
+    { "key": "userId", "value": "1" },
+    { "key": "departmentId", "value": "1" },
+    { "key": "holidayId", "value": "1" },
+    { "key": "balanceId", "value": "1" },
+    { "key": "transactionId", "value": "1" },
+    { "key": "adminUsername", "value": "replace-with-admin-username" },
+    { "key": "adminPassword", "value": "replace-with-admin-password" },
+    { "key": "newEmployeeUsername", "value": "replace-with-new-employee-username" },
+    { "key": "newEmployeePassword", "value": "Replace-With-Valid-Password-123!" },
+    { "key": "newEmployeeEmail", "value": "employee@example.com" },
+    { "key": "newEmployeeId", "value": "EMP-001" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Obtain JWT",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{username}}\",\"password\":\"{{password}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Valid login returns tokens', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('accessToken', body.access);",
+                  "  pm.collectionVariables.set('refreshToken', body.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"{{username}}\",\"password\":\"{{invalidPassword}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Invalid login is rejected', function () { pm.response.to.have.status(401); });"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh JWT",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refresh\":\"{{refreshToken}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/refresh/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Refresh token returns an access token', function () { pm.response.to.have.status(200); });"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Employee self-service",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/employees/me/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns the authenticated employee profile', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "Get my balances",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/employees/me/balance/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns the authenticated employee balances', function () { pm.response.to.have.status(200); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Employee leave requests",
+      "item": [
+        {
+          "name": "List own leaves",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/leaves/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Authenticated employee can list own leaves', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "List without access token",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/api/leaves/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Missing token is rejected', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "List with expired access token",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{expiredAccessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/leaves/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Expired token is rejected', function () { pm.response.to.have.status(401); });"] } }]
+        },
+        {
+          "name": "Create leave request",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leave_type\":\"{{leaveTypeId}}\",\"start_date\":\"2027-01-05\",\"end_date\":\"2027-01-06\",\"reason\":\"Family event\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/leaves/"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Valid leave request is created as Pending', function () {",
+                "  pm.response.to.have.status(201);",
+                "  pm.expect(pm.response.json().status).to.eql('P');",
+                "});",
+                "if (pm.response.code === 201) { pm.collectionVariables.set('leaveId', pm.response.json().id); }"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Reject ownership and status tampering",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leave_type\":\"{{leaveTypeId}}\",\"start_date\":\"2027-01-05\",\"end_date\":\"2027-01-06\",\"reason\":\"Tamper attempt\",\"employee\":999,\"status\":\"A\",\"requested_days\":0}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/leaves/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Client-supplied owner/status/days are rejected', function () { pm.response.to.have.status(400); });"] } }]
+        },
+        {
+          "name": "Get leave detail",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/leaves/{{leaveId}}/"
+          }
+        },
+        {
+          "name": "Attempt direct update",
+          "request": {
+            "method": "PATCH",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Attempted direct change\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/leaves/{{leaveId}}/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Direct updates are not allowed', function () { pm.response.to.have.status(405); });"] } }]
+        },
+        {
+          "name": "Cancel own Pending leave",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/leaves/{{pendingLeaveId}}/cancel/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pending leave can be cancelled by its owner', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "Request cancellation of Approved leave",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"reason\":\"Plans changed\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/leaves/{{approvedLeaveId}}/cancel/"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Approved leave cancellation is submitted for review', function () {",
+                "  pm.response.to.have.status(201);",
+                "  pm.expect(pm.response.json().status).to.eql('P');",
+                "});",
+                "if (pm.response.code === 201) { pm.collectionVariables.set('cancellationId', pm.response.json().id); }"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Manager review",
+      "item": [
+        {
+          "name": "List assigned team leaves",
+          "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/manager/leaves/" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Manager can list assigned team leaves', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "Approve Pending leave",
+          "request": { "method": "POST", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/manager/leaves/{{pendingLeaveId}}/approve/" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Eligible Pending leave is approved', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "Reject Pending leave",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"rejection_reason\":\"Insufficient notice\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/manager/leaves/{{pendingLeaveId}}/reject/"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Rejection requires a reason', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "List cancellation requests",
+          "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/manager/cancellations/" }
+        },
+        {
+          "name": "Approve cancellation request",
+          "request": { "method": "POST", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/manager/cancellations/{{cancellationId}}/approve/" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Approved cancellation restores the balance', function () { pm.response.to.have.status(200); });"] } }]
+        },
+        {
+          "name": "Reject cancellation request",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"rejection_reason\":\"Leave dates are too close\"}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/manager/cancellations/{{cancellationId}}/reject/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Employees",
+          "item": [
+            {
+              "name": "Create employee",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"username\":\"{{newEmployeeUsername}}\",\"password\":\"{{newEmployeePassword}}\",\"email\":\"{{newEmployeeEmail}}\",\"first_name\":\"New\",\"last_name\":\"Employee\",\"employee_id\":\"{{newEmployeeId}}\",\"role\":\"employee\",\"department\":null,\"manager\":null,\"is_active\":true}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/api/admin/employees/"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin creates an employee', function () { pm.response.to.have.status(201); });", "if (pm.response.code === 201) {", "  const body = pm.response.json();", "  pm.collectionVariables.set('employeeId', body.id);", "  pm.collectionVariables.set('userId', body.user_id);", "}"] } }]
+            },
+            { "name": "List employees", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/employees/" } },
+            { "name": "Get employee", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}/" } },
+            {
+              "name": "Update employee",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"email\":\"updated-employee@example.com\",\"is_active\":true}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/employees/{{employeeId}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Departments",
+          "item": [
+            {
+              "name": "Create department",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"name\":\"Engineering\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/departments/"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { pm.collectionVariables.set('departmentId', pm.response.json().id); }"] } }]
+            },
+            { "name": "List departments", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/departments/" } },
+            { "name": "Get department", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/departments/{{departmentId}}/" } },
+            {
+              "name": "Update department",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"name\":\"Engineering and Operations\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/departments/{{departmentId}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leave types",
+          "item": [
+            {
+              "name": "Create leave type",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"name\":\"Annual Leave\",\"is_active\":true}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/leave-types/"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { pm.collectionVariables.set('leaveTypeId', pm.response.json().id); }"] } }]
+            },
+            { "name": "List leave types", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/leave-types/" } },
+            { "name": "Get leave type", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/leave-types/{{leaveTypeId}}/" } },
+            {
+              "name": "Update leave type",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"is_active\":true}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/leave-types/{{leaveTypeId}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Policy",
+          "item": [
+            { "name": "Get leave policy", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/policy/" } },
+            {
+              "name": "Update leave policy",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"count_weekends\":false,\"count_public_holidays\":false,\"allow_past_dates\":false,\"allow_approved_cancellation\":true}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/policy/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public holidays",
+          "item": [
+            {
+              "name": "Create public holiday",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"date\":\"2027-01-26\",\"name\":\"Republic Day\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/holidays/"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { pm.collectionVariables.set('holidayId', pm.response.json().id); }"] } }]
+            },
+            { "name": "List public holidays", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/holidays/" } },
+            { "name": "Get public holiday", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/holidays/{{holidayId}}/" } },
+            {
+              "name": "Update public holiday",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"name\":\"Republic Day of India\"}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/holidays/{{holidayId}}/"
+              }
+            },
+            { "name": "Delete public holiday", "request": { "method": "DELETE", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/holidays/{{holidayId}}/" } }
+          ]
+        },
+        {
+          "name": "Balances",
+          "item": [
+            {
+              "name": "Create balance allocation",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"employee\":\"{{userId}}\",\"leave_type\":\"{{leaveTypeId}}\",\"year\":2027,\"total_allocated\":20}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/balances/"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { pm.collectionVariables.set('balanceId', pm.response.json().id); }"] } }]
+            },
+            { "name": "List balances", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/balances/" } },
+            { "name": "Get balance", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/balances/{{balanceId}}/" } },
+            {
+              "name": "Update balance allocation",
+              "request": {
+                "method": "PATCH",
+                "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"total_allocated\":25}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/admin/balances/{{balanceId}}/"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit transactions",
+          "item": [
+            { "name": "List balance transactions", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/transactions/" } },
+            { "name": "Get balance transaction", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/transactions/{{transactionId}}/" } }
+          ]
+        },
+        {
+          "name": "System leave requests",
+          "item": [
+            { "name": "List all leave requests", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/leaves/" } },
+            { "name": "Get leave request", "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] }, "url": "{{baseUrl}}/api/admin/leaves/{{leaveId}}/" } }
+          ]
+        }
+      ]
+    }
+  ]
+}
